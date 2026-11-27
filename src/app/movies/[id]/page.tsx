@@ -1,5 +1,5 @@
 import { Screen } from "@/src/app/components/screen";
-import { movieEmbedUrl } from "@/src/app/lib/vidsrc";
+import { movieSources } from "@/src/app/lib/vidsrc";
 
 type PageProps = {
     params: Promise<{ id: string }>
@@ -8,11 +8,10 @@ type PageProps = {
 export default async function ScreenPage({ params }: PageProps) {
     const resolvedParams = await params;
     const Id = parseInt(resolvedParams.id, 10);
-    const url = movieEmbedUrl(Id);
 
     return (
         <div className="bg-black min-h-screen relative">
-            <Screen url={url} />
+            <Screen sources={movieSources(Id)} />
         </div>
     );
 }

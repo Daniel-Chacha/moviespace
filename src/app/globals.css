@@ -1,8 +1,12 @@
 @import "tailwindcss";
 
+/* The site is dark-only. Don't follow the OS light/dark setting: a
+   prefers-color-scheme switch here made it render white for visitors whose
+   OS is in light mode. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #030001;
+  --foreground: #ededed;
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -12,11 +16,8 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #030001   ;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--background);
 }
 
 body {

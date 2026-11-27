@@ -11,7 +11,7 @@ export default async function ScreenPage({ params }: PageProps) {
 
     return (
         <div className="bg-black min-h-screen relative">
-            <Screen url={url} />
+            <Screen sources={[{ label: 'Server 1', url }]} />
         </div>
     );
 }

@@ -3,13 +3,18 @@
 import { useRouter } from 'next/navigation';
 import { Btn } from "./btn";
 import { useEffect, useState, useRef } from 'react';
+import { PlayerControls } from './playerControls';
+import { useStreamSource } from '../hooks/useStreamSource';
+import type { StreamSource } from '../lib/vidsrc';
 
 type DisplayProps = {
-  url: string;
+  sources: StreamSource[];
 };
 
-export const Screen = ({ url }: DisplayProps) => {
+export const Screen = ({ sources }: DisplayProps) => {
   const router = useRouter();
+  const [selected, setSelected] = useStreamSource(sources.length);
+  const url = sources[selected].url;
   const [overlayActive, setOverlayActive] = useState(true);
   // Bumped to force a fresh <iframe> mount. Reassigning `src` on an iframe that
   // failed to load (and is now showing Chrome's chrome-error:// page) triggers
@@ -79,23 +84,13 @@ export const Screen = ({ url }: DisplayProps) => {
         <Btn label="<" method={() => router.back()} />
       </div>
 
-      {/* Recourse when the stream itself is down or blocked (adblock/DNS) */}
-      <div className="absolute top-3 right-5 flex gap-2">
-        <button
-          onClick={() => setReloadKey(k => k + 1)}
-          className="text-xs px-3 py-1.5 rounded bg-white/10 hover:bg-white/20 text-white transition-colors"
-        >
-          ⟳ Reload player
-        </button>
-        <a
-          href={url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-xs px-3 py-1.5 rounded bg-white/10 hover:bg-white/20 text-white transition-colors"
-        >
-          Open ↗
-        </a>
-      </div>
+      <PlayerControls
+        sources={sources}
+        selected={selected}
+        onSelect={setSelected}
+        onReload={() => setReloadKey(k => k + 1)}
+        className="absolute top-3 right-5 justify-end"
+      />
     </div>
   );
 };

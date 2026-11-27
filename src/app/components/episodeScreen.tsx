@@ -4,7 +4,9 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState, useRef, useCallback } from 'react';
 import Image from 'next/image';
 import { fetchSeriesDetail, fetchSeasonEpisodes } from '../lib/tmdb';
-import { tvEmbedUrl } from '../lib/vidsrc';
+import { tvSources } from '../lib/vidsrc';
+import { PlayerControls } from './playerControls';
+import { useStreamSource } from '../hooks/useStreamSource';
 import { TvShowDetails, Episode } from './interfaces';
 
 type EpisodeScreenProps = {
@@ -39,7 +41,9 @@ export const EpisodeScreen = ({
   const [loadingEpisodes, setLoadingEpisodes] = useState(true);
 
   const basePath = mediaSection === 'series' ? '/series' : '/animations';
-  const embedUrl = tvEmbedUrl(seriesId, currentSeason, episodeNumber);
+  const sources = tvSources(seriesId, currentSeason, episodeNumber);
+  const [selected, setSelected] = useStreamSource(sources.length);
+  const embedUrl = sources[selected].url;
   const totalSeasons = seriesDetails?.number_of_seasons ?? 1;
 
   // Sync season state when navigating between episodes via URL
@@ -194,23 +198,13 @@ export const EpisodeScreen = ({
           )}
         </div>
 
-        {/* Recourse when the stream itself is down or blocked (adblock/DNS) */}
-        <div className="flex justify-end gap-2 mt-2">
-          <button
-            onClick={() => setReloadKey(k => k + 1)}
-            className="text-xs px-3 py-1.5 rounded bg-white/10 hover:bg-white/20 text-white transition-colors"
-          >
-            ⟳ Reload player
-          </button>
-          <a
-            href={embedUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-xs px-3 py-1.5 rounded bg-white/10 hover:bg-white/20 text-white transition-colors"
-          >
-            Open ↗
-          </a>
-        </div>
+        <PlayerControls
+          sources={sources}
+          selected={selected}
+          onSelect={setSelected}
+          onReload={() => setReloadKey(k => k + 1)}
+          className="justify-end mt-2"
+        />
       </div>
 
       {/* Info panel + episode list */}
