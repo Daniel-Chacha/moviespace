@@ -10,9 +10,22 @@ type CategoryProps = {
   content: Movie[];
   mediaType: MediaType;
   isLoading?: boolean;
+  hasMore?: boolean;
+  isLoadingMore?: boolean;
+  loadMoreFailed?: boolean;
+  onLoadMore?: () => void;
 };
 
-export const Category = ({ category_name, content, mediaType, isLoading = false }: CategoryProps) => {
+export const Category = ({
+  category_name,
+  content,
+  mediaType,
+  isLoading = false,
+  hasMore = false,
+  isLoadingMore = false,
+  loadMoreFailed = false,
+  onLoadMore,
+}: CategoryProps) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
@@ -69,9 +82,33 @@ export const Category = ({ category_name, content, mediaType, isLoading = false 
           {isLoading ? (
             <CategorySkeleton />
           ) : (
-            content.map((item) => (
-              <Item key={item.id} itemsContent={item} mediaType={mediaType} />
-            ))
+            <>
+              {content.map((item) => (
+                <Item key={item.id} itemsContent={item} mediaType={mediaType} />
+              ))}
+              {onLoadMore && hasMore && content.length > 0 && (
+                <button
+                  onClick={onLoadMore}
+                  disabled={isLoadingMore}
+                  aria-label={`Load more ${category_name}`}
+                  className="w-[120px] h-[180px] flex-shrink-0 rounded border-2 border-dashed border-[#00ff00]/60 text-[#00ff00] flex flex-col items-center justify-center gap-2 font-semibold transition-colors duration-200 hover:bg-[#00ff00]/10 hover:border-[#00ff00] disabled:cursor-wait disabled:opacity-70 cursor-pointer"
+                >
+                  {isLoadingMore ? (
+                    <>
+                      <span className="w-8 h-8 rounded-full border-4 border-[#00ff00]/30 border-t-[#00ff00] animate-spin" />
+                      <span className="text-sm">Loading…</span>
+                    </>
+                  ) : (
+                    <>
+                      <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M12 5v14M5 12h14" />
+                      </svg>
+                      <span className="text-sm">{loadMoreFailed ? 'Retry' : 'Load more'}</span>
+                    </>
+                  )}
+                </button>
+              )}
+            </>
           )}
         </div>
 

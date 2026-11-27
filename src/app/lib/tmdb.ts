@@ -17,28 +17,31 @@ async function tmdbProxy(endpoint: string, params: Record<string, string | numbe
 // TMDB — Movies & TV
 // ---------------------------------------------------------------------------
 
-export async function fetchMediaTypeByGenres(genreId: number, type: string): Promise<Movie[]> {
-  try {
-    const response = await tmdbProxy(`discover/${type}`, { with_genres: genreId });
-    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-    const data = await response.json();
-    return data.results;
-  } catch (error) {
-    console.error('TMDB Fetch Error:', error);
-    return [];
-  }
+// Paged result used by the genre rows' "Load more" button.
+export interface PagedMovies {
+  results: Movie[];
+  nextPage: number | null;
 }
 
-export async function fetchTrendingMediaType(type: string): Promise<Movie[]> {
-  try {
-    const response = await tmdbProxy(type);
-    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-    const data = await response.json();
-    return data.results;
-  } catch (error) {
-    console.error('TMDB Trending Error:', error);
-    return [];
-  }
+// TMDB refuses page numbers above 500.
+const TMDB_MAX_PAGE = 500;
+
+function toPaged(data: { page: number; total_pages: number; results: Movie[] }): PagedMovies {
+  const lastPage = Math.min(data.total_pages, TMDB_MAX_PAGE);
+  return { results: data.results, nextPage: data.page < lastPage ? data.page + 1 : null };
+}
+
+// The paged fetchers throw on failure so callers can tell "failed" apart from "no more results".
+export async function fetchMediaTypeByGenres(genreId: number, type: string, page: number = 1): Promise<PagedMovies> {
+  const response = await tmdbProxy(`discover/${type}`, { with_genres: genreId, page });
+  if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+  return toPaged(await response.json());
+}
+
+export async function fetchTrendingMediaType(type: string, page: number = 1): Promise<PagedMovies> {
+  const response = await tmdbProxy(type, { page });
+  if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+  return toPaged(await response.json());
 }
 
 export async function fetchSeriesDetail(id: number): Promise<TvShowDetails | null> {
@@ -64,41 +67,23 @@ export async function fetchSeasonEpisodes(tvId: number, seasonNumber: number): P
   }
 }
 
-export async function fetchTrendingAnimations(page: number = 1): Promise<{ results: Movie[]; nextPage: number | null }> {
-  try {
-    const response = await tmdbProxy('discover/tv', {
-      with_genres: 16,
-      sort_by: 'popularity.desc',
-      page,
-    });
-    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-    const data = await response.json();
-    return {
-      results: data.results,
-      nextPage: data.page < data.total_pages ? page + 1 : null,
-    };
-  } catch (error) {
-    console.error('Error fetching trending animations from TMDB:', error);
-    return { results: [], nextPage: null };
-  }
+export async function fetchTrendingAnimations(page: number = 1): Promise<PagedMovies> {
+  const response = await tmdbProxy('discover/tv', {
+    with_genres: 16,
+    sort_by: 'popularity.desc',
+    page,
+  });
+  if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+  return toPaged(await response.json());
 }
 
-export async function fetchAnimationByGenres(secondaryGenreId: number, page: number = 1): Promise<{ results: Movie[]; nextPage: number | null }> {
-  try {
-    const response = await tmdbProxy('discover/tv', {
-      with_genres: `16|${secondaryGenreId}`,
-      page,
-    });
-    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-    const data = await response.json();
-    return {
-      results: data.results,
-      nextPage: data.page < data.total_pages ? page + 1 : null,
-    };
-  } catch (error) {
-    console.error('Error fetching animation by genres from TMDB:', error);
-    return { results: [], nextPage: null };
-  }
+export async function fetchAnimationByGenres(secondaryGenreId: number, page: number = 1): Promise<PagedMovies> {
+  const response = await tmdbProxy('discover/tv', {
+    with_genres: `16|${secondaryGenreId}`,
+    page,
+  });
+  if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+  return toPaged(await response.json());
 }
 
 export async function searchTmdb(query: string, page: number = 1): Promise<SearchResult> {
@@ -225,63 +210,44 @@ function mapKitsuToMovie(anime: KitsuAnimeResponse): Movie {
   };
 }
 
-export async function fetchTrendingAnime(): Promise<Movie[]> {
-  try {
-    const response = await fetch(`${KITSU_BASE_URL}/trending/anime?page[limit]=20`, {
-      headers: KITSU_HEADERS,
-    });
-    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-    const data = await response.json();
-    return data.data.map(mapKitsuToMovie);
-  } catch (error) {
-    console.error('Error fetching trending anime from Kitsu API:', error);
-    return [];
-  }
+const KITSU_PAGE_SIZE = 20;
+
+async function fetchKitsuPage(path: string, page: number): Promise<PagedMovies> {
+  const offset = (page - 1) * KITSU_PAGE_SIZE;
+  const sep = path.includes('?') ? '&' : '?';
+  const response = await fetch(
+    `${KITSU_BASE_URL}/${path}${sep}page[limit]=${KITSU_PAGE_SIZE}&page[offset]=${offset}`,
+    { headers: KITSU_HEADERS }
+  );
+  if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+  const data = await response.json();
+  return {
+    results: data.data.map(mapKitsuToMovie),
+    nextPage: data.links?.next ? page + 1 : null,
+  };
 }
 
-export async function fetchPopularAnime(): Promise<Movie[]> {
-  try {
-    const response = await fetch(
-      `${KITSU_BASE_URL}/anime?sort=popularityRank&page[limit]=20`,
-      { headers: KITSU_HEADERS }
-    );
-    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-    const data = await response.json();
-    return data.data.map(mapKitsuToMovie);
-  } catch (error) {
-    console.error('Error fetching popular anime from Kitsu API:', error);
-    return [];
-  }
+export async function fetchTrendingAnime(page: number = 1): Promise<PagedMovies> {
+  // Kitsu's trending endpoint isn't paginated, so it never offers more.
+  if (page > 1) return { results: [], nextPage: null };
+  const response = await fetch(`${KITSU_BASE_URL}/trending/anime?page[limit]=${KITSU_PAGE_SIZE}`, {
+    headers: KITSU_HEADERS,
+  });
+  if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+  const data = await response.json();
+  return { results: data.data.map(mapKitsuToMovie), nextPage: null };
 }
 
-export async function fetchUpcomingAnime(): Promise<Movie[]> {
-  try {
-    const response = await fetch(
-      `${KITSU_BASE_URL}/anime?filter[status]=upcoming&page[limit]=20`,
-      { headers: KITSU_HEADERS }
-    );
-    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-    const data = await response.json();
-    return data.data.map(mapKitsuToMovie);
-  } catch (error) {
-    console.error('Error fetching upcoming anime from Kitsu API:', error);
-    return [];
-  }
+export async function fetchPopularAnime(page: number = 1): Promise<PagedMovies> {
+  return fetchKitsuPage('anime?sort=popularityRank', page);
 }
 
-export async function fetchAnimeByGenre(genre: string): Promise<Movie[]> {
-  try {
-    const response = await fetch(
-      `${KITSU_BASE_URL}/anime?filter[categories]=${encodeURIComponent(genre)}&page[limit]=20`,
-      { headers: KITSU_HEADERS }
-    );
-    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-    const data = await response.json();
-    return data.data.map(mapKitsuToMovie);
-  } catch (error) {
-    console.error('Error fetching anime from Kitsu API:', error);
-    return [];
-  }
+export async function fetchUpcomingAnime(page: number = 1): Promise<PagedMovies> {
+  return fetchKitsuPage('anime?filter[status]=upcoming', page);
+}
+
+export async function fetchAnimeByGenre(genre: string, page: number = 1): Promise<PagedMovies> {
+  return fetchKitsuPage(`anime?filter[categories]=${encodeURIComponent(genre)}`, page);
 }
 
 interface KitsuEpisode {

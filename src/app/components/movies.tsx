@@ -8,23 +8,23 @@ import { fetchMediaTypeByGenres, fetchTrendingMediaType } from "../lib/tmdb"
 import { TMDB_MOVIE_GENRES } from "../lib/constants"
 
 const MOVIE_CONFIGS = [
-  { label: '🔥 Trending',      fetcher: () => fetchTrendingMediaType('trending/movie/week') },
-  { label: 'Action',           fetcher: () => fetchMediaTypeByGenres(TMDB_MOVIE_GENRES.ACTION, 'movie') },
-  { label: 'Adventure',        fetcher: () => fetchMediaTypeByGenres(TMDB_MOVIE_GENRES.ADVENTURE, 'movie') },
-  { label: 'Mystery',          fetcher: () => fetchMediaTypeByGenres(TMDB_MOVIE_GENRES.MYSTERY, 'movie') },
-  { label: 'Crime',            fetcher: () => fetchMediaTypeByGenres(TMDB_MOVIE_GENRES.CRIME, 'movie') },
-  { label: 'Thriller',         fetcher: () => fetchMediaTypeByGenres(TMDB_MOVIE_GENRES.THRILLER, 'movie') },
-  { label: 'Science Fiction',  fetcher: () => fetchMediaTypeByGenres(TMDB_MOVIE_GENRES.SCIENCE_FICTION, 'movie') },
-  { label: 'Comedy',           fetcher: () => fetchMediaTypeByGenres(TMDB_MOVIE_GENRES.COMEDY, 'movie') },
-  { label: 'War',              fetcher: () => fetchMediaTypeByGenres(TMDB_MOVIE_GENRES.WAR, 'movie') },
-  { label: 'Romance',          fetcher: () => fetchMediaTypeByGenres(TMDB_MOVIE_GENRES.ROMANCE, 'movie') },
-  { label: 'Drama',            fetcher: () => fetchMediaTypeByGenres(TMDB_MOVIE_GENRES.DRAMA, 'movie') },
-  { label: 'History',          fetcher: () => fetchMediaTypeByGenres(TMDB_MOVIE_GENRES.HISTORY, 'movie') },
-  { label: 'Documentary',      fetcher: () => fetchMediaTypeByGenres(TMDB_MOVIE_GENRES.DOCUMENTARY, 'movie') },
+  { label: '🔥 Trending',      fetcher: (page: number) => fetchTrendingMediaType('trending/movie/week', page) },
+  { label: 'Action',           fetcher: (page: number) => fetchMediaTypeByGenres(TMDB_MOVIE_GENRES.ACTION, 'movie', page) },
+  { label: 'Adventure',        fetcher: (page: number) => fetchMediaTypeByGenres(TMDB_MOVIE_GENRES.ADVENTURE, 'movie', page) },
+  { label: 'Mystery',          fetcher: (page: number) => fetchMediaTypeByGenres(TMDB_MOVIE_GENRES.MYSTERY, 'movie', page) },
+  { label: 'Crime',            fetcher: (page: number) => fetchMediaTypeByGenres(TMDB_MOVIE_GENRES.CRIME, 'movie', page) },
+  { label: 'Thriller',         fetcher: (page: number) => fetchMediaTypeByGenres(TMDB_MOVIE_GENRES.THRILLER, 'movie', page) },
+  { label: 'Science Fiction',  fetcher: (page: number) => fetchMediaTypeByGenres(TMDB_MOVIE_GENRES.SCIENCE_FICTION, 'movie', page) },
+  { label: 'Comedy',           fetcher: (page: number) => fetchMediaTypeByGenres(TMDB_MOVIE_GENRES.COMEDY, 'movie', page) },
+  { label: 'War',              fetcher: (page: number) => fetchMediaTypeByGenres(TMDB_MOVIE_GENRES.WAR, 'movie', page) },
+  { label: 'Romance',          fetcher: (page: number) => fetchMediaTypeByGenres(TMDB_MOVIE_GENRES.ROMANCE, 'movie', page) },
+  { label: 'Drama',            fetcher: (page: number) => fetchMediaTypeByGenres(TMDB_MOVIE_GENRES.DRAMA, 'movie', page) },
+  { label: 'History',          fetcher: (page: number) => fetchMediaTypeByGenres(TMDB_MOVIE_GENRES.HISTORY, 'movie', page) },
+  { label: 'Documentary',      fetcher: (page: number) => fetchMediaTypeByGenres(TMDB_MOVIE_GENRES.DOCUMENTARY, 'movie', page) },
 ];
 
 export default function Movies() {
-  const { categories, isLoading, error } = useGenreCategories(MOVIE_CONFIGS);
+  const { categories, loadMore, error } = useGenreCategories(MOVIE_CONFIGS);
 
   return (
     <div>
@@ -34,7 +34,7 @@ export default function Movies() {
           sectionName="Movies"
           categories={categories}
           mediaType="movie"
-          isLoading={isLoading}
+          onLoadMore={loadMore}
           error={error}
         />
       </div>

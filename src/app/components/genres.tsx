@@ -1,14 +1,14 @@
 'use client'
 
 import { Category } from "./category"
-import { Movie } from "./interfaces";
 import { MediaType } from "../lib/constants";
+import { CategoryRow } from "../hooks/useGenreCategories";
 
 interface GenreProps {
   sectionName: string;
-  categories: [string, Movie[]][];
+  categories: CategoryRow[];
   mediaType: MediaType;
-  isLoading?: boolean;
+  onLoadMore?: (index: number) => void;
   error?: string | null;
 }
 
@@ -16,7 +16,7 @@ export const Genres = ({
   sectionName,
   categories,
   mediaType,
-  isLoading = false,
+  onLoadMore,
   error = null,
 }: GenreProps) => {
   if (error) {
@@ -29,13 +29,17 @@ export const Genres = ({
 
   return (
     <div>
-      {categories.map(([name, content], index) => (
+      {categories.map((row, index) => (
         <div key={index}>
           <Category
-            category_name={`${name} ${sectionName}`}
-            content={content}
+            category_name={`${row.label} ${sectionName}`}
+            content={row.items}
             mediaType={mediaType}
-            isLoading={isLoading}
+            isLoading={row.isLoading}
+            hasMore={row.nextPage !== null}
+            isLoadingMore={row.isLoadingMore}
+            loadMoreFailed={row.loadMoreFailed}
+            onLoadMore={onLoadMore ? () => onLoadMore(index) : undefined}
           />
         </div>
       ))}

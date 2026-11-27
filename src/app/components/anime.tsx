@@ -6,7 +6,7 @@ import Scroll from "./scroll"
 import { useAnimeCategories } from "../hooks/useAnimeCategories"
 
 export const Anime = () => {
-  const { categories, isLoading, error } = useAnimeCategories();
+  const { categories, loadMore, error } = useAnimeCategories();
 
   return (
     <div>
@@ -16,7 +16,7 @@ export const Anime = () => {
           sectionName="Anime"
           categories={categories}
           mediaType="anime"
-          isLoading={isLoading}
+          onLoadMore={loadMore}
           error={error}
         />
       </div>
